@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GymTracker PWA</title>
+  
+  <!-- Configuración PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="icon-192.png">
+
+  <!-- Estilos con Tailwind CSS y FontAwesome via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col font-sans">
+
+  <!-- Encabezado / Navbar -->
+  <header class="bg-slate-800/90 backdrop-blur border-b border-slate-700 sticky top-0 z-50 p-4 shadow-lg">
+    <div class="max-w-3xl mx-auto flex justify-between items-center">
+      <div class="flex items-center gap-3">
+        <div class="bg-sky-500/20 text-sky-400 p-2.5 rounded-xl border border-sky-500/30">
+          <i class="fa-solid fa-dumbbell text-xl"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight text-white">GymTracker</h1>
+          <p class="text-xs text-slate-400">PWA Fitness offline</p>
+        </div>
+      </div>
+      <!-- Indicador de Estado de Conexión -->
+      <span id="network-status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        Online
+      </span>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="flex-grow p-4 max-w-3xl mx-auto w-full space-y-6 mt-2">
+
+    <!-- Tarjeta de Perfil / Meta -->
+    <section class="bg-slate-800 border border-slate-700/80 rounded-2xl p-5 shadow-sm">
+      <div class="flex justify-between items-center mb-3">
+        <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider">Perfil Atleta</h2>
+        <span class="text-xs bg-sky-500/20 text-sky-300 px-2.5 py-0.5 rounded-md border border-sky-500/30 font-mono">v1.0.0</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 rounded-full bg-gradient-to-tr from-sky-500 to-indigo-500 flex items-center justify-center font-bold text-lg text-white shadow-md">
+          A
+        </div>
+        <div>
+          <h3 id="user-name" class="font-bold text-lg text-white">Atleta Demo</h3>
+          <p id="user-goal" class="text-sm text-sky-400 font-medium">Objetivo: Hipertrofia & Fuerza</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Formulario para Agregar Ejercicio -->
+    <section class="bg-slate-800 border border-slate-700/80 rounded-2xl p-5 shadow-sm">
+      <h2 class="text-lg font-bold text-white mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-plus-circle text-sky-400"></i> Registrar Ejercicio
+      </h2>
+      <form id="workout-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="sm:col-span-2">
+          <label class="block text-xs text-slate-400 mb-1">Nombre del Ejercicio</label>
+          <input type="text" id="exercise-name" placeholder="Ej. Press de Pecho con Barra" required
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500 transition">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Series (Sets)</label>
+          <input type="number" id="exercise-sets" placeholder="4" min="1" required
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500 transition">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Repeticiones</label>
+          <input type="number" id="exercise-reps" placeholder="10" min="1" required
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500 transition">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs text-slate-400 mb-1">Peso (kg)</label>
+          <input type="text" id="exercise-weight" placeholder="Ej. 80 kg" required
+            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500 transition">
+        </div>
+        <button type="submit" 
+          class="sm:col-span-2 mt-2 w-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold py-3 px-4 rounded-xl shadow-lg shadow-sky-500/20 transition duration-200 flex items-center justify-center gap-2">
+          <i class="fa-solid fa-save"></i> Guardar Rutina
+        </button>
+      </form>
+    </section>
+
+    <!-- Lista de Rutinas / Ejercicios -->
+    <section class="space-y-3">
+      <div class="flex justify-between items-center px-1">
+        <h2 class="text-lg font-bold text-white flex items-center gap-2">
+          <i class="fa-solid fa-list-check text-sky-400"></i> Rutina del Día
+        </h2>
+        <span id="workout-count" class="text-xs text-slate-400">0 ejercicios</span>
+      </div>
+
+      <div id="workout-list" class="space-y-3">
+        <!-- Se insertan dinámicamente con JavaScript -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Lógica JavaScript -->
+  <script>
+    // Objeto Estado Inicial (appData)
+    const defaultData = {
+      appName: "GymTracker PWA",
+      version: "1.0.0",
+      user: { name: "Atleta Demo", goal: "Hipertrofia" },
+      workouts: [
+        { id: 1, name: "Press de Pecho Plano", sets: 4, reps: 10, weight: "80 kg" },
+        { id: 2, name: "Sentadilla Libre", sets: 4, reps: 8, weight: "100 kg" },
+        { id: 3, name: "Dominadas Lastradas", sets: 3, reps: 10, weight: "15 kg" }
+      ]
+    };
+
+    // Cargar datos desde localStorage o inicializar con defaultData
+    function loadAppData() {
+      const stored = localStorage.getItem('gymtracker_data');
+      return stored ? JSON.parse(stored) : defaultData;
+    }
+
+    function saveAppData(data) {
+      localStorage.setItem('gymtracker_data', JSON.stringify(data));
+      renderWorkouts();
+    }
+
+    let appData = loadAppData();
+
+    // Renderizar lista de ejercicios
+    function renderWorkouts() {
+      const container = document.getElementById('workout-list');
+      const countEl = document.getElementById('workout-count');
+      
+      countEl.textContent = `${appData.workouts.length} ejercicios`;
+
+      if (appData.workouts.length === 0) {
+        container.innerHTML = `
+          <div class="bg-slate-800/50 border border-dashed border-slate-700 rounded-2xl p-8 text-center text-slate-500">
+            <i class="fa-solid fa-dumbbell text-3xl mb-2 block text-slate-600"></i>
+            No hay ejercicios registrados. ¡Añade el primero arriba!
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = appData.workouts.map(item => `
+        <div class="bg-slate-800 border border-slate-700/80 rounded-2xl p-4 flex justify-between items-center shadow-sm hover:border-slate-600 transition">
+          <div class="space-y-1">
+            <h3 class="font-bold text-white text-base">${item.name}</h3>
+            <div class="flex items-center gap-3 text-xs text-slate-400">
+              <span class="bg-slate-900/80 px-2.5 py-1 rounded-md border border-slate-700/50">
+                <strong class="text-sky-400">${item.sets}</strong> series × <strong class="text-sky-400">${item.reps}</strong> reps
+              </span>
+              <span class="bg-sky-500/10 text-sky-300 font-semibold px-2.5 py-1 rounded-md border border-sky-500/20">
+                ⚖️ ${item.weight}
+              </span>
+            </div>
+          </div>
+          <button onclick="deleteWorkout(${item.id})" class="text-slate-500 hover:text-rose-400 p-2 rounded-lg transition" title="Eliminar">
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    // Agregar ejercicio
+    document.getElementById('workout-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('exercise-name').value.trim();
+      const sets = parseInt(document.getElementById('exercise-sets').value);
+      const reps = parseInt(document.getElementById('exercise-reps').value);
+      const weight = document.getElementById('exercise-weight').value.trim();
+
+      if (name && sets && reps && weight) {
+        const newWorkout = { id: Date.now(), name, sets, reps, weight };
+        appData.workouts.unshift(newWorkout);
+        saveAppData(appData);
+
+        // Limpiar formulario
+        e.target.reset();
+      }
+    });
+
+    // Eliminar ejercicio
+    function deleteWorkout(id) {
+      appData.workouts = appData.workouts.filter(w => w.id !== id);
+      saveAppData(appData);
+    }
+
+    // Monitoreo de Conexión (Online / Offline)
+    function updateOnlineStatus() {
+      const statusEl = document.getElementById('network-status');
+      if (navigator.onLine) {
+        statusEl.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30";
+        statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Online`;
+      } else {
+        statusEl.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/30";
+        statusEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Modo Offline`;
+      }
+    }
+
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+
+    // Inicialización al cargar la página
+    renderWorkouts();
+    updateOnlineStatus();
+
+    // Registro del Service Worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js')
+          .then(reg => console.log('✅ Service Worker registrado con éxito:', reg.scope))
+          .catch(err => console.warn('❌ Error al registrar Service Worker:', err));
+      });
+    }
+  </script>
+</body>
+</html>
